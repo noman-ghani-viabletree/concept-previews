@@ -1,0 +1,37 @@
+name: Extract concept previews
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/extract.yml'
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract HTML files to repo root
+        run: |
+          set -e
+          if [ -f concept-previews-permanent.zip ]; then
+            rm -rf _extract
+            mkdir -p _extract
+            unzip -o concept-previews-permanent.zip -d _extract
+            echo "Bundle contents:"
+            find _extract -type f | sort
+            find _extract -type f -iname '*.html' -exec mv -f {} . \;
+            find _extract -type f -iname '*.htm' -exec mv -f {} . \;
+            rm -rf _extract concept-previews-permanent.zip
+          fi
+          ls -1 *.html | sort
+          echo "HTML count: $(ls -1 *.html | wc -l)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Extract concept HTML files to repo root"
+            git push
+          fi
